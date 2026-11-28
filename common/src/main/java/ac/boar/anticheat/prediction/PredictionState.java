@@ -26,6 +26,7 @@ public final class PredictionState {
     private final Vector certainVelocity, bestPossibility;
     private final PredictionData predictionResult;
     private final Vec3 beforeCollision, afterCollision;
+    private final boolean edgeBackedOffX, edgeBackedOffZ;
 
     private final boolean onGround, horizontalCollision, verticalCollision;
     private final DepenetrationState depenetrationState;
@@ -63,6 +64,8 @@ public final class PredictionState {
         this.predictionResult = player.predictionResult;
         this.beforeCollision = player.beforeCollision.clone();
         this.afterCollision = player.afterCollision.clone();
+        this.edgeBackedOffX = player.edgeBackedOffX;
+        this.edgeBackedOffZ = player.edgeBackedOffZ;
 
         this.onGround = player.onGround;
         this.horizontalCollision = player.horizontalCollision;
@@ -115,6 +118,8 @@ public final class PredictionState {
         player.predictionResult = this.predictionResult;
         player.beforeCollision = this.beforeCollision.clone();
         player.afterCollision = this.afterCollision.clone();
+        player.edgeBackedOffX = this.edgeBackedOffX;
+        player.edgeBackedOffZ = this.edgeBackedOffZ;
 
         player.onGround = this.onGround;
         player.horizontalCollision = this.horizontalCollision;

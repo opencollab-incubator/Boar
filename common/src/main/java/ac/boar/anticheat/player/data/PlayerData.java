@@ -145,7 +145,7 @@ public class PlayerData {
 
     // Movement related, (movement input, player EOT, ...)
     public Vec3 input = Vec3.ZERO;
-    public Vec3 unvalidatedTickEnd = Vec3.ZERO;
+    public Vec3 unvalidatedTickEnd = Vec3.ZERO, prevUnvalidatedTickEnd = Vec3.ZERO;
 
     public Vector2f clientMotion = Vector2f.ZERO;
     public boolean prevUsingItemFlag;
@@ -192,6 +192,7 @@ public class PlayerData {
     public PredictionData predictionResult = new PredictionData(Vec3.ZERO, Vec3.ZERO, Vec3.ZERO);
     public Vector bestPossibility = Vector.NONE;
     public Vec3 beforeCollision = Vec3.ZERO, afterCollision = Vec3.ZERO;
+    public boolean edgeBackedOffX, edgeBackedOffZ;
 
     public boolean onGround;
 

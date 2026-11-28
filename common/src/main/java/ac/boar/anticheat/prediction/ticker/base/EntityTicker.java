@@ -333,7 +333,8 @@ public class EntityTicker {
 
         // Vanilla zeroes the velocity on each axis that the sneak edge guard reduced to zero
         // (SneakMovementSystem::tickSneakMovementSystem, 1.26.30, FLT_EPSILON test).
-        if (oldVec3.x != vec3.x || oldVec3.z != vec3.z) {
+        final boolean edgeBackedOffX = oldVec3.x != vec3.x, edgeBackedOffZ = oldVec3.z != vec3.z;
+        if (edgeBackedOffX || edgeBackedOffZ) {
             player.velocity = new Vec3(
                     Math.abs(vec3.x) <= FLT_EPSILON ? 0 : player.velocity.x,
                     player.velocity.y,
@@ -362,6 +363,8 @@ public class EntityTicker {
 
         player.beforeCollision = vec3.clone();
         player.afterCollision = vec32.clone();
+        player.edgeBackedOffX = edgeBackedOffX;
+        player.edgeBackedOffZ = edgeBackedOffZ;
 
         player.getMovementTrace().log("move done: hColl=" + player.horizontalCollision + " (x=" + collidedX
                 + " z=" + collidedZ + ") vColl=" + player.verticalCollision + " onGround=" + player.onGround

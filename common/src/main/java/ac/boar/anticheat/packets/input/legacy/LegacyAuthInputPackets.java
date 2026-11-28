@@ -35,6 +35,7 @@ public class LegacyAuthInputPackets {
         player.prevUnvalidatedPosition = player.unvalidatedPosition.clone();
         player.unvalidatedNativeOriginY = packet.getPosition().getY();
         player.unvalidatedPosition = new Vec3(packet.getPosition().down(player.getYOffset()));
+        player.prevUnvalidatedTickEnd = player.unvalidatedTickEnd.clone();
         player.unvalidatedTickEnd = new Vec3(
                 MathUtil.clamp(packet.getDelta().getX(), -MAX_CLIENT_DELTA, MAX_CLIENT_DELTA),
                 MathUtil.clamp(packet.getDelta().getY(), -MAX_CLIENT_DELTA, MAX_CLIENT_DELTA),

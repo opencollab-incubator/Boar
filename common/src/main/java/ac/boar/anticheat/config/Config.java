@@ -34,6 +34,9 @@ public final class Config {
     @JsonProperty("player-position-retry-max-start-offset")
     @JsonSetter(nulls = Nulls.SKIP)
     private float retryMaxStartOffset = 0.6F;
+    @JsonProperty("player-position-retry-max-start-velocity-offset")
+    @JsonSetter(nulls = Nulls.SKIP)
+    private float retryMaxStartVelocityOffset = 0.04F;
     @JsonProperty("player-position-retry-cooldown-ticks")
     @JsonSetter(nulls = Nulls.SKIP)
     private int retryCooldownTicks = 20;
@@ -98,6 +101,10 @@ public final class Config {
 
     public float retryMaxStartOffset() {
         return Math.max(0.0F, retryMaxStartOffset);
+    }
+
+    public float retryMaxStartVelocityOffset() {
+        return Math.max(0.0F, retryMaxStartVelocityOffset);
     }
 
     public int retryCooldownTicks() {

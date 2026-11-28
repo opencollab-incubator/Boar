@@ -19,13 +19,14 @@ public final class CollisionRetry {
     private CollisionRetry() {
     }
 
-    private record Outcome(boolean collidedX, boolean collidedZ, boolean vertical, boolean onGround, boolean steppedUp) {
+    // The sneak edge guard counts per axis, because a different start can change which axes it cuts, the same way it can change which axes collide.
+    private record Outcome(boolean collidedX, boolean collidedZ, boolean vertical, boolean onGround, boolean steppedUp, boolean edgeBackedOffX, boolean edgeBackedOffZ) {
         static Outcome of(final BoarPlayer player) {
             final Vec3 asked = player.beforeCollision, moved = player.afterCollision;
             final boolean collidedX = Math.abs(asked.x - moved.x) >= COLLISION_EPSILON;
             final boolean collidedZ = Math.abs(asked.z - moved.z) >= COLLISION_EPSILON;
             final boolean steppedUp = moved.y > Math.max(asked.y, 0.0F) + COLLISION_EPSILON;
-            return new Outcome(collidedX, collidedZ, player.verticalCollision, player.onGround, steppedUp);
+            return new Outcome(collidedX, collidedZ, player.verticalCollision, player.onGround, steppedUp, player.edgeBackedOffX, player.edgeBackedOffZ);
         }
 
         boolean horizontal() {
@@ -91,7 +92,17 @@ public final class CollisionRetry {
 
         start.restore(player);
         player.setPos(clientStart.clone(), false);
-        player.getMovementTrace().log("retry: running the tick again from the client's last position " + clientStart + " (first run offset=" + firstOffset + " startOffset=" + startOffset + ")");
+        // Also start from the client's X/Z velocity when it is close to Boar's, or the kept run drifts from the client again over the next ticks.
+        // Y stays Boar's so the client's velocity can't add jump height.
+        final float maxStartVelocityOffset = config.retryMaxStartVelocityOffset();
+        final Vec3 clientStartVelocity = new Vec3(player.prevUnvalidatedTickEnd.x, player.velocity.y, player.prevUnvalidatedTickEnd.z);
+        final boolean clientVelocity = maxStartVelocityOffset > 0 && player.certainVelocity == null
+                && clientStartVelocity.distanceTo(player.velocity) <= maxStartVelocityOffset;
+        if (clientVelocity) {
+            player.velocity = clientStartVelocity;
+        }
+        player.getMovementTrace().log("retry: running the tick again from the client's last position " + clientStart + " (first run offset=" + firstOffset + " startOffset=" + startOffset
+                + " startVel=" + player.velocity + " clientVelocity=" + clientVelocity + ")");
         new PredictionRunner(player).run();
 
         final float retryOffset = offset(player);
@@ -114,7 +125,7 @@ public final class CollisionRetry {
 
         final String info = "tick=" + player.tick + " firstOffset=" + firstOffset + " retryOffset=" + retryOffset
                 + " startOffset=" + startOffset + " startDy=" + (clientStart.y - start.position().y) + " first=" + firstOutcome + " retry=" + retryOutcome
-                + " claimed=(h=" + claimedHorizontal + ",v=" + claimedVertical + ")";
+                + " claimed=(h=" + claimedHorizontal + ",v=" + claimedVertical + ") clientVelocity=" + clientVelocity;
         if (reason == null) {
             player.getMovementTrace().log("retry: kept the second run, pos=" + player.position);
             player.lastCollisionRetryTick = player.tick;

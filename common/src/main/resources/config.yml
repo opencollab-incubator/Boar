@@ -30,13 +30,14 @@ player-position-drift-amount: 0.0
 # Before Boar sends out a correction, it can run the simulation again from the client's last position, and keeps that second
 # result (and sends no correction) only if all of these are true:
 # - The client's last position was not inside a block.
-# - The second run hit blocks differently than the first run (collision, ground, or step up).
+# - The second run moved differently against blocks than the first run (collision, ground, step up, or which axes the sneak edge guard cut).
 # - The second run agrees with the collision flags the client sent.
 # - The second run ends at most "player-position-retry-max-offset" blocks from the client position.
 # - The client's last position is at most "player-position-retry-max-start-offset" blocks from Boar's.
 # - No retry was kept in the last "player-position-retry-cooldown-ticks" ticks, and this isn't a knockback tick.
-# A cheater can gain at most the start difference plus "player-position-retry-max-offset" each time a retry is kept (only if they're colliding
-# with blocks) but the benefit is that you avoid a correction which could be priority for some servers.
+# Each time a retry is kept (only when they collide with blocks or sneak at an edge), a cheater can gain the start difference plus
+# "player-position-retry-max-offset", plus up to "player-position-retry-max-start-velocity-offset" of extra sideways velocity, which can carry
+# up to about 11 times that distance in the air. The benefit is that you avoid a correction which could be priority for some servers.
 # To disable the retry, set "player-position-retry-enabled" to false or "player-position-retry-max-offset" to 0
 player-position-retry-enabled: true
 player-position-retry-max-offset: 0.0
@@ -44,6 +45,11 @@ player-position-retry-max-offset: 0.0
 # The client's last position is never checked, so without this cap a client could claim any start and have one normal-looking
 # tick from there accepted (ignore a correction, then get retried to wherever it is). 0.6 is above every legit retry seen so far.
 player-position-retry-max-start-offset: 0.6
+
+# The second run starts from the client's last claimed X/Z velocity instead of Boar's when the two are at most this far apart (blocks per
+# tick). Y always stays Boar's. Otherwise a kept retry still starts with Boar's velocity and can drift from the client again over the next
+# ticks. 0.04 covers normal sneaking speed. 0 means always use Boar's.
+player-position-retry-max-start-velocity-offset: 0.04
 
 # How many ticks after a kept retry before another one can be kept. Legit retries are rare, so this limits how often a cheater
 # can gain the start difference. 0 means no cooldown.
