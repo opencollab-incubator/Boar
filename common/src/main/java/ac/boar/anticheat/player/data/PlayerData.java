@@ -26,7 +26,6 @@ import org.cloudburstmc.protocol.bedrock.data.Ability;
 import org.cloudburstmc.protocol.bedrock.data.AttributeData;
 import org.cloudburstmc.protocol.bedrock.data.GameType;
 import org.cloudburstmc.protocol.bedrock.data.InputMode;
-import org.cloudburstmc.protocol.bedrock.data.InputInteractionModel;
 import org.cloudburstmc.protocol.bedrock.data.PlayerAuthInputData;
 import org.cloudburstmc.protocol.bedrock.data.attribute.AttributeModifierData;
 import org.cloudburstmc.protocol.bedrock.data.attribute.AttributeOperation;
@@ -82,14 +81,12 @@ public class PlayerData {
 
     public GameType gameType = GameType.DEFAULT;
     public InputMode inputMode = InputMode.UNDEFINED;
-    public InputInteractionModel interactionModel = InputInteractionModel.TOUCH;
 
     // Position, rotation, other.
     public float yaw, pitch, prevYaw, prevPitch;
     public Vec3 unvalidatedPosition = Vec3.ZERO, prevUnvalidatedPosition = Vec3.ZERO;
 
     public Vector2f interactRotation = Vector2f.ZERO, prevInteractRotation = Vector2f.ZERO;
-    public boolean prevInteractRotUnchanged = false;
 
     public Vec3 position = Vec3.ZERO, prevPosition = Vec3.ZERO;
     // Keep accepted packet origin Y separately since the feet conversion can lose float precision - yes, I tested that out

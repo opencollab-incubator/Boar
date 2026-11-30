@@ -201,7 +201,6 @@ public class LegacyAuthInputPackets {
 
         player.rotation = packet.getRotation();
 
-        player.prevInteractRotUnchanged = player.prevInteractRotation.equals(player.interactRotation);
         player.prevInteractRotation = player.interactRotation.clone();
         player.interactRotation = packet.getInteractRotation().clone();
 

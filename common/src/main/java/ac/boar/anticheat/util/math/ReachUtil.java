@@ -9,8 +9,6 @@ import ac.boar.anticheat.util.Pair;
 import ac.boar.mappings.block.Blocks;
 import org.cloudburstmc.math.GenericMath;
 import org.cloudburstmc.math.vector.Vector3i;
-import org.cloudburstmc.protocol.bedrock.data.InputInteractionModel;
-import org.cloudburstmc.protocol.bedrock.data.InputMode;
 import org.jetbrains.annotations.Nullable;
 
 public class ReachUtil {
@@ -33,48 +31,25 @@ public class ReachUtil {
             final Pair<Vec3, Vec3> prevTickEntityPositions,
             final float tolerance
     ) {
-        final CachedEntityState entityState = entity.getCurrent();
         final float toleranceSq = tolerance * tolerance;
+        final Box[] boxes = targetBoxes(entity, prevTickEntityPositions);
         float distanceSq = Float.MAX_VALUE;
         float obstructedSq = Float.MAX_VALUE;
         Vector3i obstruction = null;
 
-        // If the player is on touch controls and not using a crosshair, we don't have to interpolate the rotations when calculating reach.
-        final boolean isLikelyTouchSnap = player.inputMode == InputMode.TOUCH &&
-                (player.interactionModel == InputInteractionModel.TOUCH || (player.interactionModel == InputInteractionModel.CLASSIC && player.prevInteractRotUnchanged));
+        // don't add by STEPS_INC because otherwise you get fucked up the ass and never run partialTicks=1 which causes FPs on certain hits
+        for (int step = 0; step <= STEPS; step++) {
+            final Vec3 reachStart = getEyePosition(player, attackPositions, step * STEPS_INC);
+            for (final Box box : boxes) {
+                final Vec3 hit = calculateHitResult(player, box, reachStart);
+                if (hit == null) {
+                    continue;
+                }
 
-        for (float f = 0; f <= 1f; f += STEPS_INC) {
-            final Vec3 rotationVec = getRotationVector(player, isLikelyTouchSnap ? 1.0f : f);
-            final Vec3 reachStart = getEyePosition(player, attackPositions, f);
-            final Vec3 reachEnd = reachStart.add(rotationVec.multiply(REACH_RAY_LENGTH));
-
-            //final Vec3 primaryEntityPos = lerp(f, prevTickEntityPositions.a(), prevTickEntityPositions.b());
-            final Vec3 primaryEntityPos = prevTickEntityPositions.b();
-            final Box primaryBox = entityState.calculateBoundingBox(primaryEntityPos);
-            final Vec3 primaryHit = calculateHitResult(primaryBox, reachStart, reachEnd);
-            if (primaryHit != null) {
-                final float hitDistanceSq = primaryHit.squaredDistanceTo(reachStart);
+                final float hitDistanceSq = hit.squaredDistanceTo(reachStart);
                 if (hitDistanceSq <= toleranceSq) {
                     // the eye is inside the target box, so no blocks should be in between
-                    final Vector3i blocker = hitDistanceSq > 0 ? findObstruction(player, reachStart, primaryHit) : null;
-                    if (blocker == null) {
-                        return new Result((float) Math.sqrt(hitDistanceSq), null);
-                    }
-                    if (hitDistanceSq < obstructedSq) {
-                        obstructedSq = hitDistanceSq;
-                        obstruction = blocker;
-                    }
-                }
-                distanceSq = Math.min(distanceSq, hitDistanceSq);
-            }
-
-            //final Box altBox = entityState.getBoundingBox(f);
-            final Box altBox = entityState.getBoundingBox();
-            final Vec3 altHit = calculateHitResult(altBox, reachStart, reachEnd);
-            if (altHit != null) {
-                final float hitDistanceSq = altHit.squaredDistanceTo(reachStart);
-                if (hitDistanceSq <= toleranceSq) {
-                    final Vector3i blocker = hitDistanceSq > 0 ? findObstruction(player, reachStart, altHit) : null;
+                    final Vector3i blocker = hitDistanceSq > 0 ? findObstruction(player, reachStart, hit) : null;
                     if (blocker == null) {
                         return new Result((float) Math.sqrt(hitDistanceSq), null);
                     }
@@ -91,6 +66,39 @@ public class ReachUtil {
             return new Result((float) Math.sqrt(obstructedSq), obstruction);
         }
         return distanceSq == Float.MAX_VALUE ? Result.MISS : new Result((float) Math.sqrt(distanceSq), null);
+    }
+
+    private static Box[] targetBoxes(final EntityCache entity, final Pair<Vec3, Vec3> prevTickEntityPositions) {
+        final CachedEntityState entityState = entity.getCurrent();
+        return new Box[] {
+                entityState.calculateBoundingBox(prevTickEntityPositions.b()).expand(BOX_EXPANSION),
+                entityState.getBoundingBox().expand(BOX_EXPANSION)
+        };
+    }
+
+    @Nullable
+    private static Vec3 calculateHitResult(final BoarPlayer player, final Box box, final Vec3 eye) {
+        final float x = MathUtil.clamp(eye.x, box.minX, box.maxX) - eye.x;
+        final float y = MathUtil.clamp(eye.y, box.minY, box.maxY) - eye.y;
+        final float z = MathUtil.clamp(eye.z, box.minZ, box.maxZ) - eye.z;
+        final float closestSq = x * x + y * y + z * z;
+        if (closestSq == 0) {
+            return eye;
+        }
+
+        final float fromPitch = player.prevInteractRotation.getX(), toPitch = player.interactRotation.getX();
+        final float fromYaw = player.prevInteractRotation.getY(), toYaw = fromYaw + MathUtil.wrapDegrees(player.interactRotation.getY() - fromYaw);
+        final float middleYaw = (fromYaw + toYaw) / 2;
+
+        final float closestPitch = (float) -Math.toDegrees(Math.asin(y / Math.sqrt(closestSq)));
+        final float closestYaw = middleYaw + MathUtil.wrapDegrees((float) -Math.toDegrees(Math.atan2(x, z)) - middleYaw);
+        final float pitch = MathUtil.clamp(closestPitch, Math.min(fromPitch, toPitch), Math.max(fromPitch, toPitch));
+        final float yaw = MathUtil.clamp(closestYaw, Math.min(fromYaw, toYaw), Math.max(fromYaw, toYaw));
+
+        if (pitch == closestPitch && yaw == closestYaw) {
+            return eye.add(x, y, z);
+        }
+        return box.clip(eye, eye.add(MathUtil.getRotationVector(pitch, yaw).multiply(REACH_RAY_LENGTH))).orElse(null);
     }
 
     @Nullable
@@ -121,21 +129,6 @@ public class ReachUtil {
         });
 
         return found[0];
-    }
-
-    private static Vec3 calculateHitResult(final Box box, final Vec3 min, final Vec3 max) {
-        Box expanded = box.expand(BOX_EXPANSION);
-        if (expanded.contains(min)) {
-            return min;
-        }
-        return expanded.clip(min, max).orElse(null);
-    }
-
-    private static Vec3 getRotationVector(BoarPlayer player, float f) {
-        return MathUtil.getRotationVector(
-                MathUtil.lerp(f, player.prevInteractRotation.getX(), player.interactRotation.getX()),
-                MathUtil.lerp(f, player.prevInteractRotation.getY(), player.interactRotation.getY())
-        );
     }
 
     private static Vec3 getEyePosition(BoarPlayer player, Pair<Vec3, Vec3> pair, float f) {
