@@ -26,7 +26,6 @@ import org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
-import java.util.Locale;
 
 public class CompensatedWorldImpl extends CompensatedWorld {
     public CompensatedWorldImpl(BoarPlayer player) {
@@ -280,12 +279,9 @@ public class CompensatedWorldImpl extends CompensatedWorld {
         return flag != null && flag;
     }
 
-    // Boats and minecarts are the entity definitions with is_stackable. They are not mobs.
+    // Boats and minecarts are not mobs.
     private boolean isStackableByDefault(final EntityCache entity) {
-        return switch (entity.getDefinition().identifier().toLowerCase(Locale.ROOT)) {
-            case "minecraft:minecart", "minecraft:chest_minecart", "minecraft:tnt_minecart", "minecraft:hopper_minecart" -> true;
-            default -> entity.getVehicleType() == VehicleType.BOAT;
-        };
+        return VehicleType.isMinecart(entity.getDefinition().identifier()) || entity.getVehicleType() == VehicleType.BOAT;
     }
 
     private Boolean flag(final EntityCache entity, final EntityFlag flag) {

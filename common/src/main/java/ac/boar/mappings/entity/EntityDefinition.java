@@ -13,4 +13,9 @@ public interface EntityDefinition extends Referenced<EntityDefinition> {
     float height();
 
     float offset();
+
+    // The vanilla actor the client builds for this entity: a custom entity's runtime_identifier from its behavior pack, else the identifier itself.
+    default String runtimeIdentifier() {
+        return this.identifier();
+    }
 }

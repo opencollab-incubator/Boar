@@ -346,14 +346,8 @@ public final class EntityCache {
 
     private CachedEntityState current;
 
-    public boolean affectedByOffset;
-    public float getYOffset() {
-        if (this.affectedByOffset) {
-            return this.getVehicleType() == VehicleType.BOAT ? VehicleType.BOAT_OFFSET : this.definition.offset();
-        }
-
-        return 0;
-    }
+    // How far below the sent position the client puts the bottom of this actor's box.
+    private float yOffset;
 
     public void init() {
         this.current = new CachedEntityState(this.player, this);

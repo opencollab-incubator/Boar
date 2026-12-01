@@ -16,6 +16,7 @@ import ac.boar.anticheat.player.data.VehicleType;
 import ac.boar.anticheat.teleport.data.TeleportData;
 import ac.boar.anticheat.util.EntityMovementFlags;
 import ac.boar.anticheat.util.math.Vec3;
+import ac.boar.mappings.entity.EntityTypes;
 import ac.boar.protocol.api.CloudburstPacketEvent;
 import ac.boar.protocol.api.PacketListener;
 import org.cloudburstmc.math.vector.Vector3f;
@@ -223,8 +224,8 @@ public class ServerEntityPackets implements PacketListener {
         }
 
         final Vec3 position = new Vec3(rawPosition);
-        if (entity.getVehicleType() == VehicleType.BOAT) {
-            // Boat packets give the actor origin. Our cached position is the bottom of the box. So subtract the Y offset.
+        if (!entity.getType().is(EntityTypes.PLAYER)) {
+            // AddPlayer sends the feet. AddActor sends the actor origin, which is yOffset above the bottom of the box we cache.
             position.y -= entity.getYOffset();
         }
         entity.setServerPosition(position);

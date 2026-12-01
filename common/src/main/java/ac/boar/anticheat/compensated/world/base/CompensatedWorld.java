@@ -1,11 +1,11 @@
 package ac.boar.anticheat.compensated.world.base;
 
 import ac.boar.anticheat.Boar;
+import ac.boar.anticheat.compensated.cache.entity.ClientActorOffset;
 import ac.boar.anticheat.compensated.cache.entity.EntityCache;
 import ac.boar.anticheat.data.EntityDimensions;
 import ac.boar.anticheat.data.block.BoarBlockState;
 import ac.boar.anticheat.player.BoarPlayer;
-import ac.boar.anticheat.player.data.VehicleType;
 import ac.boar.anticheat.util.Dimension;
 import ac.boar.anticheat.util.MathUtil;
 import ac.boar.anticheat.util.geyser.BlockEntityInfo;
@@ -114,11 +114,9 @@ public class CompensatedWorld {
             return null;
         }
 
-        boolean affectedByOffset = definition.type().is(EntityTypes.PLAYER) || VehicleType.isBoat(definition.identifier());
-
         final EntityCache cache = new EntityCache(player, definition.type(), definition, runtimeId);
         cache.setUniqueId(uniqueId);
-        cache.setAffectedByOffset(affectedByOffset);
+        cache.setYOffset(definition.type().is(EntityTypes.PLAYER) ? definition.offset() : ClientActorOffset.of(definition.runtimeIdentifier(), definition.height()));
         // Default back to default bounding box if there ain't anything.
         cache.setDimensions(EntityDimensions.fixed(definition.width(), definition.height()));
 

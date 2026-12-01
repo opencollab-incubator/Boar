@@ -38,4 +38,9 @@ public enum VehicleType {
         final String id = identifier.toLowerCase(Locale.ROOT);
         return id.equals("minecraft:boat") || id.endsWith("_boat") || id.endsWith("_raft");
     }
+
+    public static boolean isMinecart(final String identifier) {
+        final String id = identifier.toLowerCase(Locale.ROOT);
+        return id.startsWith("minecraft:") && id.endsWith("minecart");
+    }
 }
