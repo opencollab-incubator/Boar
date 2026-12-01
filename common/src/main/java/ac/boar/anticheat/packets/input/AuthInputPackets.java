@@ -99,19 +99,15 @@ public class AuthInputPackets extends TeleportHandler implements PacketListener 
             player.serverBreakBlockValidator.handle(packet);
         }
 
-        final var input = packet.getInputData();
-        final boolean startedSprinting = input.contains(PlayerAuthInputData.START_SPRINTING);
-        final boolean stoppedSprinting = input.contains(PlayerAuthInputData.STOP_SPRINTING);
-
         LegacyAuthInputPackets.processAuthInput(player, packet, true);
         LegacyAuthInputPackets.updateUnvalidatedPosition(player, packet);
 
         if (player.tick <= player.ackDebugUntilTick || (Boar.getConfig().debugMode() && player.getFlagTracker().has(EntityFlag.USING_ITEM))) {
+            final var input = packet.getInputData();
             Boar.debug(player.getSession().name() + ": [ack-debug] tick=" + player.tick + " t=" + (System.nanoTime() / 1_000_000L % 100_000L)
-                    + "ms INPUT sprintInput=" + input.contains(PlayerAuthInputData.SPRINTING)
-                    + " sprintDown=" + input.contains(PlayerAuthInputData.SPRINT_DOWN)
-                    + (startedSprinting ? " START_SPRINTING" : "")
-                    + (stoppedSprinting ? " STOP_SPRINTING" : "")
+                    + "ms INPUT clientSprinting=" + input.contains(PlayerAuthInputData.SPRINTING)
+                    + (input.contains(PlayerAuthInputData.START_SPRINTING) ? " START_SPRINTING" : "")
+                    + (input.contains(PlayerAuthInputData.STOP_SPRINTING) ? " STOP_SPRINTING" : "")
                     + (input.contains(PlayerAuthInputData.START_USING_ITEM) ? " START_USING_ITEM" : "")
                     + (input.contains(PlayerAuthInputData.PERFORM_ITEM_INTERACTION) && packet.getItemUseTransaction() != null
                         ? " PERFORM_ITEM_INTERACTION(action=" + packet.getItemUseTransaction().getActionType() + ")" : "")
