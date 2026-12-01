@@ -22,7 +22,6 @@ import org.cloudburstmc.protocol.bedrock.data.inventory.ItemData;
 import org.cloudburstmc.protocol.bedrock.packet.PlayerAuthInputPacket;
 
 import java.util.EnumSet;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
@@ -184,7 +183,9 @@ public class LegacyAuthInputPackets {
     public static void processAuthInput(final BoarPlayer player, final PlayerAuthInputPacket packet, boolean processInputData) {
         if (player.isImmobile()) {
             // A copy, so the packet the server gets keeps the keys the client sent.
-            final Set<PlayerAuthInputData> inputData = new HashSet<>(packet.getInputData());
+            // Preserve enum order when handlers apply multiple flags to the same state.
+            final Set<PlayerAuthInputData> inputData = EnumSet.noneOf(PlayerAuthInputData.class);
+            inputData.addAll(packet.getInputData());
             inputData.removeAll(IMMOBILE_IGNORED);
             player.setInputData(inputData);
         } else {
