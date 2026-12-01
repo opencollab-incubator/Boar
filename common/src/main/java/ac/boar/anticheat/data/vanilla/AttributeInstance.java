@@ -58,7 +58,7 @@ public class AttributeInstance {
         for (final Map.Entry<String, AttributeModifierData> entry : this.modifiers.entrySet()) {
             final AttributeModifierData modifier = entry.getValue();
             if (modifier.getOperation() == AttributeOperation.MULTIPLY_BASE) {
-                newValue += modifier.getAmount();
+                newValue += (this.baseValue * modifier.getAmount());
             }
         }
         for (final Map.Entry<String, AttributeModifierData> entry : this.modifiers.entrySet()) {
