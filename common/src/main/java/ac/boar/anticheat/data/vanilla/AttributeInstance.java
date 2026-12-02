@@ -1,7 +1,6 @@
 package ac.boar.anticheat.data.vanilla;
 
 import lombok.Getter;
-import lombok.Setter;
 import org.cloudburstmc.protocol.bedrock.data.attribute.AttributeModifierData;
 import org.cloudburstmc.protocol.bedrock.data.attribute.AttributeOperation;
 
@@ -13,8 +12,8 @@ import java.util.Map;
 @Getter
 public class AttributeInstance {
     private float baseValue;
-
-    @Setter
+    private float minimum = Float.NEGATIVE_INFINITY;
+    private float maximum = Float.POSITIVE_INFINITY;
     private float value;
     private boolean dirty = true;
 
@@ -22,6 +21,27 @@ public class AttributeInstance {
 
     public AttributeInstance(float baseValue) {
         this.baseValue = baseValue;
+    }
+
+    public static float clampValue(float value, float minimum, float maximum) {
+        // MCJE: `RangedAttribute#sanitizeValue` returns the minimum for NaN.
+        if (Float.isNaN(value)) {
+            return minimum;
+        }
+
+        return Math.max(minimum, Math.min(value, maximum));
+    }
+
+    public void setValue(float value) {
+        this.value = clampValue(value, this.minimum, this.maximum);
+        this.dirty = false;
+    }
+
+    public void setValue(float value, float minimum, float maximum) {
+        this.minimum = minimum;
+        this.maximum = maximum;
+
+        this.setValue(value);
     }
 
     public void setBaseValue(float baseValue) {
@@ -38,7 +58,7 @@ public class AttributeInstance {
         for (final Map.Entry<String, AttributeModifierData> entry : this.modifiers.entrySet()) {
             final AttributeModifierData modifier = entry.getValue();
             if (modifier.getOperation() == AttributeOperation.MULTIPLY_BASE) {
-                newValue += modifier.getAmount();
+                newValue += (this.baseValue * modifier.getAmount());
             }
         }
         for (final Map.Entry<String, AttributeModifierData> entry : this.modifiers.entrySet()) {
@@ -47,7 +67,7 @@ public class AttributeInstance {
                 newValue *= (1.0F + modifier.getAmount());
             }
         }
-        return newValue;
+        return clampValue(newValue, this.minimum, this.maximum);
     }
 
     public void clearModifiers() {
@@ -115,12 +135,15 @@ public class AttributeInstance {
             }
         }
 
-        return value;
+        // MCBE: `AttributeInstance::_sanitizeValue` clamps the modified value to the current bounds.
+        return clampValue(value, this.minimum, this.maximum);
     }
 
     @Override
     public AttributeInstance clone() {
         final AttributeInstance instance = new AttributeInstance(baseValue);
+        instance.minimum = this.minimum;
+        instance.maximum = this.maximum;
         instance.value = value;
         instance.dirty = dirty;
         instance.modifiers.putAll(modifiers);

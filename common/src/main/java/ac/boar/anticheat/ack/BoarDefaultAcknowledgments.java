@@ -521,16 +521,16 @@ public final class BoarDefaultAcknowledgments {
                 continue;
             }
 
+            // MCBE: `BaseAttributeMap::updateAttribute` replaces the modifiers before reconciling the packet's current value and applying its bounds.
             attribute.clearModifiers();
             attribute.setBaseValue(data.getDefaultValue());
-            attribute.setValue(data.getValue());
-
             for (AttributeModifierData mod : data.getModifiers()) {
                 attribute.addTemporaryModifier(mod);
             }
 
+            attribute.setValue(data.getValue(), data.getMinimum(), data.getMaximum());
+
             if (Boar.getConfig().debugMode() && data.getName().equals("minecraft:movement")) {
-                // The client drops its sprint boost here too and takes the packet's value (BaseAttributeMap::updateAttribute).
                 Boar.debug(player.getSession().name() + ": [speed-debug] tick=" + player.tick + " speed ack applied value=" + data.getValue()
                         + " base=" + data.getDefaultValue() + " boarSpeed=" + player.getSpeed()
                         + " boarSprinting=" + player.getFlagTracker().has(EntityFlag.SPRINTING), Boar.DebugMessage.INFO);

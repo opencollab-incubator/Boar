@@ -36,6 +36,7 @@ public class GeyserBoar implements Extension {
     private static final Map<String, GeyserSession> nameToSessions = new HashMap<>();
 
     private GeyserBoarPlatform platform;
+    private final GeyserMovementAttributes movementAttributes = new GeyserMovementAttributes();
 
     @Subscribe
     public void onSessionJoin(SessionLoginEvent event) {
@@ -82,11 +83,14 @@ public class GeyserBoar implements Extension {
         BoarDefaultAcknowledgments.registerAll(Boar.getInstance().getAcknowledgmentRegistry());
         BoarDefaultPacketListeners.registerAll();
 
+        this.movementAttributes.register();
+
         System.out.println(Boar.getInstance().getAlertManager().getPrefix() + " || yes that is the prefix");
     }
 
     @Subscribe
     public void onGeyserShutdown(GeyserShutdownEvent event) {
+        this.movementAttributes.unregister();
         Boar.getInstance().terminate(this.platform);
     }
 

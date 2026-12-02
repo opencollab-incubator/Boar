@@ -10,6 +10,7 @@ import ac.boar.anticheat.ack.types.UpdateAbilitiesAck;
 import ac.boar.anticheat.ack.types.UpdateAttributesAck;
 import ac.boar.anticheat.compensated.cache.entity.EntityCache;
 import ac.boar.anticheat.data.input.PredictionData;
+import ac.boar.anticheat.data.vanilla.AttributeInstance;
 import ac.boar.anticheat.player.BoarPlayer;
 import ac.boar.anticheat.util.DimensionUtil;
 import ac.boar.anticheat.util.VanillaOffsetUtil;
@@ -219,7 +220,7 @@ public class ServerDataPackets implements PacketListener {
     public static AttributeData stripModifiers(AttributeData data) {
         if (data.getName().equals("minecraft:movement") || data.getName().equals("minecraft:underwater_movement") || data.getName().equals("minecraft:lava_movement")) {
             if (data.getModifiers().isEmpty()) {
-                return data;
+                return withBoundedMovementValues(data, data.getDefaultValue(), data.getValue(), data.getModifiers());
             }
 
             // Fold only the ADDITION modifiers into the default and forward the rest as is for now (so that servers
@@ -234,7 +235,7 @@ public class ServerDataPackets implements PacketListener {
                 }
             }
 
-            // Same order as AttributeInstance#computeValue.
+            // MCBE: `AttributeInstance::_calculateValue` uses the base after additions for each base multiplier, then applies total multipliers.
             float newValue = newBase;
             for (final AttributeModifierData modifier : kept) {
                 if (modifier.getOperation() == AttributeOperation.MULTIPLY_BASE) {
@@ -247,9 +248,27 @@ public class ServerDataPackets implements PacketListener {
                 }
             }
 
-            return new AttributeData(data.getName(), data.getMinimum(), data.getMaximum(), newValue, data.getDefaultMinimum(), data.getDefaultMaximum(), newBase, kept);
+            return withBoundedMovementValues(data, newBase, newValue, kept);
         }
         return data;
+    }
+
+    private static AttributeData withBoundedMovementValues(AttributeData data, float base, float value, List<AttributeModifierData> modifiers) {
+        final float boundedBase = AttributeInstance.clampValue(base, data.getDefaultMinimum(), data.getDefaultMaximum());
+        final float boundedValue = AttributeInstance.clampValue(value, data.getMinimum(), data.getMaximum());
+
+        if ((modifiers == data.getModifiers())
+                && (boundedBase == data.getDefaultValue())
+                && (boundedValue == data.getValue())) {
+            return data;
+        }
+
+        return new AttributeData(
+                data.getName(),
+                data.getMinimum(), data.getMaximum(), boundedValue,
+                data.getDefaultMinimum(), data.getDefaultMaximum(), boundedBase,
+                modifiers
+        );
     }
 
 }
